@@ -1,0 +1,24 @@
+# Rust
+/target/
+
+# Python (Stim and reference decoders)
+.venv/
+__pycache__/
+*.pyc
+
+# Verilator build output
+obj_dir/
+
+# Waveform dumps
+*.vcd
+*.fst
+
+# Large generated data and results.
+# Folder names to be settled in Stage 0 (VER-12). Small .dem test fixtures
+# should live elsewhere (for example under a crate's tests/ folder) and be committed.
+# /data/
+# /results/
+
+# Editor and OS files
+.DS_Store
+*.swp
