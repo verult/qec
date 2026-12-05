@@ -1,0 +1,35 @@
+{
+  "name": "qec",
+  "build": {
+    "dockerfile": "Containerfile",
+    "context": "."
+  },
+
+  // Rootless Podman: map your host user onto the container's "dev" user
+  // (UID 1000), so files created in the workspace are owned by you on the host.
+  // On an SELinux host (Fedora, RHEL), also add "--security-opt=label=disable".
+  "runArgs": ["--userns=keep-id:uid=1000,gid=1000"],
+  "containerUser": "dev",
+  "remoteUser": "dev",
+  "updateRemoteUserUID": false,
+
+  "workspaceMount": "source=${localWorkspaceFolder},target=/workspaces/${localWorkspaceFolderBasename},type=bind",
+  "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}",
+
+  // Keep Cargo's download caches across container rebuilds.
+  "mounts": [
+    "source=qec-cargo-registry,target=/home/dev/.cargo/registry,type=volume",
+    "source=qec-cargo-git,target=/home/dev/.cargo/git,type=volume"
+  ],
+
+  "customizations": {
+    "vscode": {
+      "extensions": ["rust-lang.rust-analyzer"],
+      "settings": {
+        "rust-analyzer.check.command": "clippy"
+      }
+    }
+  },
+
+  "postCreateCommand": "bash .devcontainer/post-create.sh"
+}

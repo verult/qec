@@ -1,0 +1,58 @@
+# Lean dev container for the "Learn BP-based QEC decoding" project (VER-13).
+# Only essential tools. Add others here when a stage first needs them,
+# so they survive rebuilds:
+#   Stage 4: ldpc   Stage 5: relay-bp   Capstone: tesseract-decoder
+# Vivado (synthesis) is set up separately in VER-15.
+
+# Base image pinned by digest (ubuntu:24.04 as of 2026-11-23). apt packages come
+# from the Ubuntu 24.04 archive, which only gets security fixes (Verilator 5.020).
+FROM docker.io/library/ubuntu:24.04@sha256:b7521181b30c566b297c6b60a0a59124213353c05552c67c76285ffef2866486
+
+ARG USERNAME=dev
+ARG USER_UID=1000
+ARG USER_GID=1000
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+# --- System packages -------------------------------------------------------
+#   ca-certificates, curl  needed to install rustup
+#   build-essential        C linker for Rust; C++ compiler and make for Verilator
+#   git                    version control inside the container
+#   verilator              SystemVerilog simulator
+#   python3, python3-venv  for Stim
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        ca-certificates curl build-essential git \
+        verilator \
+        python3 python3-venv \
+    && rm -rf /var/lib/apt/lists/*
+
+# --- Non-root user with UID/GID 1000 ---------------------------------------
+# Ubuntu 24.04 images ship a "ubuntu" user with UID 1000. Replace it with ours
+# so rootless Podman's --userns=keep-id:uid=1000 maps your host user to it.
+RUN userdel -r ubuntu 2>/dev/null || true \
+    && groupadd --gid ${USER_GID} ${USERNAME} \
+    && useradd --uid ${USER_UID} --gid ${USER_GID} -m -s /bin/bash ${USERNAME}
+
+USER ${USERNAME}
+WORKDIR /home/${USERNAME}
+
+# --- Rust ------------------------------------------------------------------
+# rust-src is needed by rust-analyzer (the VS Code extension ships the server).
+# Keep RUST_VERSION in step with rust-toolchain.toml at the repo root, which is
+# what cargo actually uses (installing the same version here avoids a download).
+# The cache folders are pre-created so the named volumes mounted there are owned by dev.
+ARG RUST_VERSION=1.100.1
+ENV CARGO_HOME=/home/${USERNAME}/.cargo \
+    RUSTUP_HOME=/home/${USERNAME}/.rustup \
+    PATH=/home/${USERNAME}/.cargo/bin:${PATH}
+RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
+        | sh -s -- -y --profile minimal --default-toolchain ${RUST_VERSION} \
+          --component rustfmt,clippy,rust-src \
+    && mkdir -p ${CARGO_HOME}/registry ${CARGO_HOME}/git
+
+# --- Stim ------------------------------------------------------------------
+# Installed in a virtual environment; provides the `stim` CLI and Python module.
+ENV VIRTUAL_ENV=/home/${USERNAME}/.venv
+ENV PATH=${VIRTUAL_ENV}/bin:${PATH}
+RUN python3 -m venv ${VIRTUAL_ENV} \
+    && pip install --no-cache-dir stim==1.16.0 numpy==2.5.5
