@@ -4,9 +4,10 @@
 #   Stage 4: ldpc   Stage 5: relay-bp   Capstone: tesseract-decoder
 # Vivado (synthesis) is set up separately in VER-15.
 
-# Base image pinned by digest (ubuntu:24.04 as of 2026-11-23). apt packages come
-# from the Ubuntu 24.04 archive, which only gets security fixes (Verilator 5.020).
-FROM docker.io/library/ubuntu:24.04@sha256:b7521181b30c566b297c6b60a0a59124213353c05552c67c76285ffef2866486
+# Base image pinned by digest (ubuntu:26.04, i.e. 26.04.1 LTS, as of 2026-12-10).
+# apt packages come from the Ubuntu 26.04 archive, which only gets security
+# fixes (Verilator 5.032, git 2.53, Python 3.14).
+FROM docker.io/library/ubuntu:26.04@sha256:59ece4bf6b7ecc5850550e13c2703fd252715fa4b0108bddb402651f68274c4c
 
 ARG USERNAME=dev
 ARG USER_UID=1000
@@ -27,7 +28,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 # --- Non-root user with UID/GID 1000 ---------------------------------------
-# Ubuntu 24.04 images ship a "ubuntu" user with UID 1000. Replace it with ours
+# Ubuntu images ship a "ubuntu" user with UID 1000. Replace it with ours
 # so rootless Podman's --userns=keep-id:uid=1000 maps your host user to it.
 RUN userdel -r ubuntu 2>/dev/null || true \
     && groupadd --gid ${USER_GID} ${USERNAME} \
